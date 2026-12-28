@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BigMinecraft · מעקב מחירים וחיסכון</title>
+<meta name="description" content="אפליקציה חכמה למעקב מחירים וחיסכון אישי של BigMinecraft">
+<style>
+:root{
+  --bg:#f6f6f4; --surface:#ffffff; --ink:#111111; --ink2:#55554f; --muted:#8a8a82;
+  --yellow:#ffd60a; --yellow-d:#e6c200; --yellow-soft:#fff6cf;
+  --line:#e8e8e2; --green:#0e9f5a; --green-soft:#e3f6ec; --red:#e5484d; --red-soft:#fdecec;
+  --radius:20px; --shadow:0 10px 30px rgba(17,17,17,.07); --shadow-lg:0 24px 60px rgba(17,17,17,.16);
+  --nav-h:72px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px}
+a{color:inherit}
+::selection{background:var(--yellow)}
+
+/* ---------- layout ---------- */
+.app{max-width:1180px;margin:0 auto;padding:20px 16px calc(var(--nav-h) + 28px)}
+.topbar{display:flex;align-items:center;gap:14px;padding:6px 2px 18px}
+.logo{width:52px;height:52px;border-radius:16px;background:var(--ink);color:var(--yellow);display:grid;place-items:center;font-size:26px;font-weight:900;box-shadow:var(--shadow);flex:none}
+.topbar h1{font-size:22px;margin:0;letter-spacing:-.02em}
+.topbar p{margin:0;color:var(--ink2);font-size:13.5px}
+.bell{margin-inline-start:auto;position:relative;width:48px;height:48px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;font-size:21px;transition:transform .15s}
+.bell:active{transform:scale(.94)}
+.bell .dot{position:absolute;top:9px;inset-inline-start:10px;min-width:19px;height:19px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.screen{display:none;animation:fadeUp .35s ease both}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.cols-2{grid-template-columns:1fr}
+.cols-3{grid-template-columns:1fr}
+@media(min-width:760px){.cols-2{grid-template-columns:1fr 1fr}.cols-3{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.card .sub{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
+.hero{background:linear-gradient(140deg,#161616 0%,#232320 70%);color:#fff;border:none;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,10,.35),transparent 65%);top:-150px;inset-inline-end:-110px;pointer-events:none}
+.hero .greet{font-size:15px;color:#d8d8d0;margin:0}
+.hero .big{font-size:clamp(38px,8vw,56px);font-weight:900;letter-spacing:-.03em;margin:2px 0 0;line-height:1.1}
+.hero .big small{font-size:.45em;color:var(--yellow);font-weight:800}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:14px;position:relative;z-index:1}
+.hero .stat b{display:block;font-size:19px}
+.hero .stat span{font-size:12.5px;color:#bdbdb2}
+.pbar{height:12px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:18px;position:relative;z-index:1}
+.pbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--yellow-d),var(--yellow));transition:width .8s cubic-bezier(.22,1,.36,1)}
+.pbar.light{background:#efefe9}
+.pbar.light>i{background:linear-gradient(90deg,var(--yellow-d),var(--yellow))}
+.pct{font-weight:900;color:var(--yellow)}
+.kpi .label{font-size:13px;color:var(--ink2);margin:0}
+.kpi .value{font-size:30px;font-weight:900;letter-spacing:-.02em;margin:2px 0}
+.kpi .hint{font-size:13px;color:var(--muted);margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:12.5px;font-weight:700;background:#f0f0ea;color:var(--ink2)}
+.chip.yellow{background:var(--yellow-soft);color:#7a6400}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.chip.black{background:var(--ink);color:var(--yellow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:15px;font-weight:800;font-size:15px;background:var(--ink);color:#fff;transition:transform .15s,opacity .15s;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn.yellow{background:var(--yellow);color:var(--ink)}
+.btn.ghost{background:#f0f0ea;color:var(--ink)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.block{width:100%}
+.btn.sm{padding:9px 14px;font-size:13.5px;border-radius:12px}
+
+/* stage cards */
+.stage-head{display:flex;align-items:flex-start;gap:12px}
+.stage-num{width:44px;height:44px;border-radius:14px;background:var(--yellow);display:grid;place-items:center;font-weight:900;font-size:19px;flex:none}
+.stage-num.locked{background:#efefe9;color:var(--muted)}
+.stage-head h2{margin:0}
+.stage-head .sub{margin:0}
+.stage-amounts{display:flex;justify-content:space-between;font-size:14px;margin-top:14px;color:var(--ink2)}
+.stage-amounts b{color:var(--ink)}
+
+/* products */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search{flex:1;min-width:170px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:0 14px;box-shadow:var(--shadow)}
+.search input{flex:1;border:none;outline:none;padding:13px 0;background:none}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.fbtn{padding:10px 16px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:14px;transition:all .15s}
+.fbtn.on{background:var(--ink);color:var(--yellow);border-color:var(--ink)}
+.products{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:640px){.products{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.products{grid-template-columns:repeat(3,1fr)}}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;animation:fadeUp .35s ease both;transition:transform .18s,box-shadow .18s}
+.pcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.ptop{display:flex;gap:13px;align-items:flex-start}
+.tile{width:62px;height:62px;border-radius:18px;background:linear-gradient(145deg,var(--yellow-soft),#ffe45e);display:grid;place-items:center;font-size:30px;flex:none;overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:cover}
+.ptop h3{margin:0;font-size:16px;line-height:1.35}
+.ptop .meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.fav{margin-inline-start:auto;font-size:22px;line-height:1;color:#d5d5cc;transition:transform .15s,color .15s;flex:none;padding:2px}
+.fav.on{color:var(--yellow-d);transform:scale(1.12)}
+.prices{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.price{font-size:26px;font-weight:900;letter-spacing:-.02em}
+.prev{color:var(--muted);text-decoration:line-through;font-size:15px}
+.drop{color:var(--green);font-weight:800;font-size:14px}
+.rise{color:var(--red);font-weight:800;font-size:14px}
+.prow{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2)}
+.prow b{color:var(--ink)}
+.pactions{display:flex;gap:8px;margin-top:auto}
+.pactions .btn{flex:1}
+.empty{text-align:center;padding:44px 20px;color:var(--ink2)}
+.empty .ic{font-size:46px;display:block;margin-bottom:10px}
+.empty p{margin:4px 0}
+
+/* alerts + ledger */
+.alist{display:grid;gap:11px}
+.alert{display:flex;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);align-items:flex-start}
+.alert.unread{border-inline-start:5px solid var(--yellow)}
+.alert .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex:none;background:#f0f0ea}
+.alert .ic.drop{background:var(--green-soft)} .alert .ic.rise{background:var(--red-soft)} .alert .ic.target{background:var(--yellow-soft)}
+.alert p{margin:0;font-size:14.5px}
+.alert time{font-size:12.5px;color:var(--muted)}
+.ledger{display:grid;gap:0}
+.lrow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:none}
+.lrow .amt{font-weight:900;font-size:16px}
+.lrow .amt.plus{color:var(--green)} .lrow .amt.minus{color:var(--red)}
+.lrow .note{color:var(--ink2);font-size:13.5px}
+.lrow time{color:var(--muted);font-size:12.5px;margin-inline-start:auto}
+.ldel{color:var(--muted);font-size:17px;padding:4px 6px}
+
+/* forms + modal */
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px;color:var(--ink2)}
+.field input,.field select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fbfbf9;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--yellow-d);background:#fff}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,15,13,.55);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:slideUp .3s cubic-bezier(.22,1,.36,1) both}
+@media(min-width:700px){.modal-bg{align-items:center;padding:20px}.modal{border-radius:26px}}
+@keyframes slideUp{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:0 0 16px;font-size:20px}
+.mclose{float:left;width:38px;height:38px;border-radius:12px;background:#f0f0ea;font-size:17px;display:grid;place-items:center}
+.chart-wrap{background:#fbfbf8;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0}
+.chart-wrap h4{margin:0 0 8px;font-size:14px}
+.hist{display:grid;gap:0;font-size:14px}
+.hist .hrow{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px dashed var(--line)}
+.hist .hrow:last-child{border-bottom:none}
+.toast{position:fixed;bottom:calc(var(--nav-h) + 18px);inset-inline:0;margin-inline:auto;width:fit-content;max-width:92vw;background:var(--ink);color:#fff;padding:13px 22px;border-radius:99px;font-weight:700;font-size:14.5px;box-shadow:var(--shadow-lg);z-index:90;opacity:0;transform:translateY(14px);pointer-events:none;transition:all .3s;text-align:center}
+.toast.show{opacity:1;transform:none}
+.toast b{color:var(--yellow)}
+
+/* bottom nav */
+.bottomnav{position:fixed;bottom:0;inset-inline:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .inner{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--nav-h)}
+.navbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--muted);position:relative;transition:color .15s}
+.navbtn .ic{font-size:22px;line-height:1}
+.navbtn.on{color:var(--ink)}
+.navbtn.on::before{content:"";position:absolute;top:0;width:34px;height:4px;border-radius:0 0 6px 6px;background:var(--yellow)}
+.navbtn .nbadge{position:absolute;top:9px;inset-inline-end:calc(50% - 24px);min-width:18px;height:18px;border-radius:99px;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+@media(min-width:900px){
+  .app{padding-bottom:60px}
+  .bottomnav{top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--line)}
+  .bottomnav .inner{max-width:1180px;height:64px;display:flex;justify-content:center;gap:8px}
+  .navbtn{flex-direction:row;font-size:14.5px;padding:0 22px;border-radius:14px}
+  .navbtn .ic{font-size:19px}
+  .navbtn.on{background:var(--yellow-soft)}
+  .navbtn.on::before{display:none}
+  .navbtn .nbadge{top:12px;inset-inline-end:12px}
+  body{padding-top:64px}
+  .toast{bottom:28px}
+}
+.section-title{display:flex;align-items:center;gap:10px;margin:26px 2px 14px}
+.section-title h2{margin:0;font-size:19px}
+.section-title .chip{margin-inline-start:auto}
+.note{background:var(--yellow-soft);border:1px solid #f2df8a;border-radius:16px;padding:14px 16px;font-size:13.5px;color:#6b5600}
+.avatar{width:76px;height:76px;border-radius:24px;background:var(--ink);color:var(--yellow);display:grid;place-items:center;font-size:34px;font-weight:900}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.quick button{padding:16px 6px;border-radius:16px;background:#f0f0ea;font-weight:900;font-size:17px;transition:all .15s}
+.quick button:active{transform:scale(.96)}
+.quick button.main{background:var(--yellow)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="logo">B</div>
+    <div>
+      <h1>מעקב מחירים וחיסכון</h1>
+      <p>BigMinecraft · המחשב והסטאפ שלך</p>
+    </div>
+    <button class="bell" id="bellBtn" aria-label="התראות">🔔<span class="dot" id="bellDot" hidden>0</span></button>
+  </header>
+
+  <!-- ===== Dashboard ===== -->
+  <section class="screen active" id="screen-dashboard"></section>
+
+  <!-- ===== Products ===== -->
+  <section class="screen" id="screen-products">
+    <div class="toolbar">
+      <div class="search"><span>🔎</span><input id="searchInput" type="search" placeholder="חיפוש מוצר…"></div>
+      <button class="btn yellow" id="addProductBtn">+ מוצר חדש</button>
+    </div>
+    <div class="filters" id="productFilters">
+      <button class="fbtn on" data-filter="all">הכל</button>
+      <button class="fbtn" data-filter="1">שלב 1 · מחשב</button>
+      <button class="fbtn" data-filter="2">שלב 2 · סטאפ</button>
+      <button class="fbtn" data-filter="fav">⭐ מועדפים</button>
+      <select id="sortSelect" class="fbtn" aria-label="מיון">
+        <option value="stage">מיון: לפי שלב</option>
+        <option value="price-desc">מחיר: גבוה לנמוך</option>
+        <option value="price-asc">מחיר: נמוך לגבוה</option>
+        <option value="progress">התקדמות חיסכון</option>
+        <option value="drop">ירידת מחיר גדולה</option>
+      </select>
+    </div>
+    <div class="products" id="productGrid" style="margin-top:16px"></div>
+  </section>
+
+  <!-- ===== Alerts ===== -->
+  <section class="screen" id="screen-alerts"></section>
+
+  <!-- ===== Savings ===== -->
+  <section class="screen" id="screen-savings"></section>
+
+  <!-- ===== Profile / Settings ===== -->
+  <section class="screen" id="screen-profile"></section>
+</div>
+
+<nav class="bottomnav"><div class="inner" id="bottomNav">
+  <button class="navbtn on" data-screen="dashboard"><span class="ic">🏠</span>ראשי</button>
+  <button class="navbtn" data-screen="products"><span class="ic">🛒</span>המוצרים שלי</button>
+  <button class="navbtn" data-screen="alerts"><span class="ic">🔔</span>התראות<span class="nbadge" id="navBadge" hidden>0</span></button>
+  <button class="navbtn" data-screen="savings"><span class="ic">💰</span>חיסכון</button>
+  <button class="navbtn" data-screen="profile"><span class="ic">👤</span>פרופיל</button>
+</div></nav>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+const LS_KEY = "bigminecraft-price-tracker-v1";
+const STAGE_NAMES = {1:"מחשב גיימינג לבן", 2:"סטאפ גיימינג"};
+const STAGE_SUB = {1:"שלב 1 · פעיל עכשיו", 2:"שלב 2 · מתחיל רק אחרי המחשב"};
+
+function seedState(){
+  const p = (id,name,icon,price,link,stage,checked)=>({
+    id,name,icon,img:"",link,price,prevPrice:price,target:price,saved:0,stage,
+    fav:false,lastChecked:checked,history:[{d:checked,p:price}]
+  });
+  const products = [
+    p("p1","AMD Ryzen 7 9800X3D Box","🧠",1990,"https://ksp.co.il/web/item/342636",1,"2026-12-24"),
+    p("p2","GIGABYTE RTX 5070 EAGLE OC ICE SFF 12GB","🎮",4150,"https://ksp.co.il/web/item/378814",1,"2026-12-24"),
+    p("p3","Corsair Vengeance RGB 2x16GB DDR5 6000 CL38 לבן","💾",2380,"https://ksp.co.il/web/item/483233",1,"2026-12-24"),
+    p("p4","Kingston NV3 2TB NVMe","💽",1240,"https://ksp.co.il/web/item/325683",1,"2026-12-24"),
+    p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2026-12-24"),
+    p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2026-12-24"),
+    p("p7","MSI MAG A850GL PCIE5 850W לבן","⚡",510,"https://ksp.co.il/web/item/309689",1,"2026-12-24"),
+    p("p8","MSI MAG CORELIQUID A13 240 לבן","❄️",285,"https://ksp.co.il/web/item/380423",1,"2026-12-24"),
+    p("p9","הרכבה","🛠️",1,"",1,"2026-12-24"),
+    p("p10","SteelSeries Arctis Nova Pro אלחוטיות לבן","🎧",1349,"https://www.ivory.co.il/catalog.php?id=173566",2,"2026-12-25"),
+    p("p11","Logitech G502 X Plus לבן","🖱️",579,"https://ksp.co.il/web/item/228526",2,"2026-12-25"),
+    p("p12","MSI MAG 274QRFW X32 27 אינץ׳","🖥️",1149,"https://ksp.co.il/web/item/454044",2,"2026-12-25"),
+    p("p13","Asus PS102 XL פד עכבר פנינה","⬜",83,"https://ksp.co.il/web/item/488600",2,"2026-12-25"),
+    p("p14","Govee Strip Light S 10 מטר","💡",239,"https://ksp.co.il/web/item/361284",2,"2026-12-25"),
+    p("p15","Lamicall מעמד אוזניות לבן","🎧",74,"https://ksp.co.il/web/item/403456",2,"2026-12-25"),
+    p("p16","Dragon Space RGB כיסא גיימינג","🪑",899,"https://ksp.co.il/web/item/107542",2,"2026-12-25"),
+    p("p17","Gold Touch AR-220D-W זרוע מסכים כפולה לבנה","🦾",245,"https://ksp.co.il/web/item/176819",2,"2026-12-25")
+  ];
+  const state = {
+    settings:{name:"יהונתן",wage:80,daysPerWeek:3,activeStage:1},
+    stageSaved:{1:3183.21,2:0},
+    ledger:[
+      {id:"l1",date:"2026-12-25",amount:3088.21,note:"יתרת פתיחה",stage:1},
+      {id:"l2",date:"2026-12-28",amount:95,note:"רווח יומי (חד־פעמי)",stage:1}
+    ],
+    products, alerts:[]
+  };
+  allocate(state,1,3183.21);
+  return state;
+}
+/* spread saved money across a stage's products in order */
+function allocate(state,stage,amount){
+  let left = amount;
+  for(const prod of state.products.filter(x=>x.stage===stage)){
+    if(left<=0) break;
+    const room = Math.max(0, prod.price - prod.saved);
+    const add = Math.min(room,left);
+    prod.saved = round2(prod.saved + add);
+    left = round2(left - add);
+  }
+}
+function deallocate(state,stage,amount){
+  let left = amount;
+  const list = state.products.filter(x=>x.stage===stage).slice().reverse();
+  for(const prod of list){
+    if(left<=0) break;
+    const take = Math.min(prod.saved,left);
+    prod.saved = round2(prod.saved - take);
+    left = round2(left - take);
+  }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.products) return s; }
+  }catch(e){}
+  const s = seedState(); save(s); return s;
+}
+function save(s){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s||state)); }catch(e){} }
+let state = load();
+
+/* ================= helpers ================= */
+const $ = sel => document.querySelector(sel);
+const round2 = n => Math.round(n*100)/100;
+const fmt = n => "₪" + Number(n||0).toLocaleString("he-IL",{maximumFractionDigits:(n%1?2:0)});
+const todayISO = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDate = iso => { if(!iso) return "—"; const [y,m,d]=iso.split("-"); return d+"."+m+"."+y; };
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const stageTotal = st => round2(state.products.filter(p=>p.stage===st).reduce((a,p)=>a+p.price,0));
+const stageRemaining = st => Math.max(0, round2(stageTotal(st) - state.stageSaved[st]));
+const pct = (a,b) => b>0 ? Math.min(100, Math.round(a/b*1000)/10) : 0;
+function etaDate(remaining, fromDate){
+  const weekly = state.settings.wage * state.settings.daysPerWeek;
+  if(remaining<=0) return new Date();
+  if(weekly<=0) return null;
+  const days = Math.round(remaining/weekly*7);
+  const d = fromDate ? new Date(fromDate) : new Date();
+  d.setDate(d.getDate()+days);
+  return d;
+}
+const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const fmtEta = d => d ? d.getDate()+" ב"+MONTHS[d.getMonth()]+" "+d.getFullYear() : "—";
+let toastTimer=null;
+function toast(html){
+  const t=$("#toast"); t.innerHTML=html; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+function addAlert(type,text,productId){
+  state.alerts.unshift({id:uid(),date:todayISO(),type,text,productId:productId||null,read:false});
+}
+
+/* ================= navigation ================= */
+let currentScreen="dashboard", productFilter="all";
+function showScreen(name){
+  currentScreen=name;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));
+  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("on",b.dataset.screen===name));
+  if(name==="alerts"){ state.alerts.forEach(a=>a.read=true); save(); }
+  renderAll();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#bottomNav").addEventListener("click",e=>{
+  const b=e.target.closest(".navbtn"); if(b) showScreen(b.dataset.screen);
+});
+$("#bellBtn").addEventListener("click",()=>showScreen("alerts"));
+
+/* ================= dashboard ================= */
+function greeting(){
+  const h=new Date().getHours();
+  if(h<5) return "לילה טוב"; if(h<12) return "בוקר טוב"; if(h<17) return "צהריים טובים";
+  if(h<21) return "ערב טוב"; return "לילה טוב";
+}
+function dropsList(){
+  const out=[];
+  for(const p of state.products){
+    const h=p.history;
+    if(h.length>=2){
+      const last=h[h.length-1], before=h[h.length-2];
+      if(last.p<before.p) out.push({p,from:before.p,to:last.p,date:last.d,saved:round2(before.p-last.p)});
+    }
+  }
+  return out.sort((a,b)=>b.saved-a.saved);
+}
+function watchList(){
+  return state.products.slice().sort((a,b)=>{
+    const score = x => (x.price<=x.target?1000:0) + pct(x.saved,x.price) + (x.prevPrice>x.price?50:0);
+    return score(b)-score(a);
+  }).slice(0,4);
+}
+function stageCard(st){
+  const total=stageTotal(st), saved=state.stageSaved[st], rem=stageRemaining(st);
+  const active = state.settings.activeStage===st;
+  const eta = st===1 ? etaDate(rem) : etaDate(rem, etaDate(stageRemaining(1)));
+  return `<div class="card">
+    <div class="stage-head">
+      <div class="stage-num ${active?"":"locked"}">${st}</div>
+      <div><h2>${STAGE_NAMES[st]}</h2><p class="sub">${STAGE_SUB[st]}</p></div>
+      ${active?'<span class="chip yellow" style="margin-inline-start:auto">חוסך עכשיו</span>':'<span class="chip" style="margin-inline-start:auto">בהמתנה</span>'}
+    </div>
+    <div class="pbar light"><i style="width:${pct(saved,total)}%"></i></div>
+    <div class="stage-amounts"><span>נחסך <b>${fmt(saved)}</b> מתוך <b>${fmt(total)}</b></span><b>${pct(saved,total)}%</b></div>
+    <div class="stage-amounts"><span>נשאר <b>${fmt(rem)}</b></span><span>צפי הגעה: <b>${fmtEta(eta)}</b></span></div>
+  </div>`;
+}
+function renderDashboard(){
+  const saved=state.stageSaved[1], total1=stageTotal(1), rem1=stageRemaining(1);
+  const allValue=round2(stageTotal(1)+stageTotal(2));
+  const drops=dropsList(), watch=watchList();
+  $("#screen-dashboard").innerHTML = `
+  <div class="card hero">
+    <p class="greet">${greeting()}, ${esc(state.settings.name)} 👋</p>
+    <p class="big">${fmt(saved)} <small>נחסכו למחשב</small></p>
+    <div class="pbar"><i style="width:${pct(saved,total1)}%"></i></div>
+    <div class="row">
+      <div class="stat"><b class="pct">${pct(saved,total1)}%</b><span>מהיעד של שלב 1</span></div>
+      <div class="stat"><b>${fmt(rem1)}</b><span>נשאר למחשב</span></div>
+      <div class="stat"><b>${fmtEta(etaDate(rem1))}</b><span>צפי הגעה בקצב הנוכחי</span></div>
+    </div>
+  </div>
+
+  <div class="grid cols-3" style="margin-top:16px">
+    <div class="card kpi"><p class="label">💰 חסכתי עד עכשיו</p><p class="value">${fmt(saved)}</p><p class="hint">שלב 1 · המחשב</p></div>
+    <div class="card kpi"><p class="label">🎯 נשאר ליעד</p><p class="value">${fmt(rem1)}</p><p class="hint">בקצב של ${fmt(state.settings.wage)} × ${state.settings.daysPerWeek} ימים בשבוע</p></div>
+    <div class="card kpi"><p class="label">🛒 שווי כל המוצרים</p><p class="value">${fmt(allValue)}</p><p class="hint">מחשב ${fmt(total1)} + סטאפ ${fmt(stageTotal(2))} (שלבים נפרדים)</p></div>
+  </div>
+
+  <div class="section-title"><h2>השלבים שלי</h2></div>
+  <div class="grid cols-2">${stageCard(1)}${stageCard(2)}</div>
+
+  <div class="section-title"><h2>📉 ירידות מחיר אחרונות</h2><span class="chip">עדכון ידני בגרסה הזו</span></div>
+  ${drops.length? `<div class="alist">${drops.slice(0,5).map(d=>`
+    <div class="alert"><div class="ic drop">📉</div>
+      <div><p><b>${esc(d.p.name)}</b> ירד מ־${fmt(d.from)} ל־<b>${fmt(d.to)}</b> — חסכת ${fmt(d.saved)}</p>
+      <time>${fmtDate(d.date)}</time></div>
+    </div>`).join("")}</div>`
+  : `<div class="card empty"><span class="ic">👀</span><p><b>עדיין לא נרשמו ירידות מחיר</b></p>
+     <p>המחירים שמופיעים הם המחירים האחרונים שנבדקו. כשתעדכן מחיר של מוצר והוא ירד — זה יופיע כאן.</p></div>`}
+
+  <div class="section-title"><h2>⭐ כדאי לשים לב</h2></div>
+  <div class="products">${watch.map(productCard).join("")}</div>`;
+}
+
+/* ================= products ================= */
+function priceChange(p){
+  if(p.prevPrice>p.price) return `<span class="drop">▼ ירד ב־${fmt(round2(p.prevPrice-p.price))}</span>`;
+  if(p.prevPrice<p.price) return `<span class="rise">▲ עלה ב־${fmt(round2(p.price-p.prevPrice))}</span>`;
+  return `<span class="chip">ללא שינוי</span>`;
+}
+function productCard(p){
+  const prog=pct(p.saved,p.price);
+  const atTarget=p.price<=p.target;
+  return `<article class="pcard">
+    <div class="ptop">
+      <div class="tile">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:esc(p.icon||"📦")}</div>
+      <div>
+        <h3>${esc(p.name)}</h3>
+        <div class="meta">שלב ${p.stage} · ${STAGE_NAMES[p.stage]}</div>
+        <div class="meta">נבדק לאחרונה: ${fmtDate(p.lastChecked)} · עדכון ידני</div>
+      </div>
+      <button class="fav ${p.fav?"on":""}" data-fav="${p.id}" aria-label="מועדף">${p.fav?"★":"☆"}</button>
+    </div>
+    <div class="prices">
+      <span class="price">${fmt(p.price)}</span>
+      ${p.prevPrice!==p.price?`<span class="prev">${fmt(p.prevPrice)}</span>`:""}
+      ${priceChange(p)}
+      ${atTarget?'<span class="chip yellow">🎯 במחיר היעד</span>':""}
+    </div>
+    <div>
+      <div class="prow"><span>נחסך עבורו <b>${fmt(p.saved)}</b></span><span><b>${prog}%</b></span></div>
+      <div class="pbar light" style="margin-top:7px"><i style="width:${prog}%"></i></div>
+      <div class="prow" style="margin-top:7px"><span>מחיר יעד: <b>${fmt(p.target)}</b></span><span>חסר: <b>${fmt(Math.max(0,round2(p.price-p.saved)))}</b></span></div>
+    </div>
+    <div class="pactions">
+      <button class="btn sm" data-open="${p.id}">פרטים וגרף</button>
+      ${p.link?`<a class="btn sm ghost" href="${esc(p.link)}" target="_blank" rel="noopener">לחנות ↗</a>`:`<button class="btn sm ghost" disabled style="opacity:.5">אין קישור</button>`}
+    </div>
+  </article>`;
+}
+function renderProducts(){
+  const q=($("#searchInput").value||"").trim();
+  const sort=$("#sortSelect").value;
+  let list=state.products.filter(p=>{
+    if(productFilter==="fav" && !p.fav) return false;
+    if((productFilter==="1"||productFilter==="2") && p.stage!==Number(productFilter)) return false;
+    if(q && !p.name.toLowerCase().includes(q.toLowerCase())) return false;
+    return true;
+  });
+  const by={
+    "stage":(a,b)=>a.stage-b.stage||b.price-a.price,
+    "price-desc":(a,b)=>b.price-a.price,
+    "price-asc":(a,b)=>a.price-b.price,
+    "progress":(a,b)=>pct(b.saved,b.price)-pct(a.saved,a.price),
+    "drop":(a,b)=>(b.prevPrice-b.price)-(a.prevPrice-a.price)
+  };
+  list.sort(by[sort]||by.stage);
+  $("#productGrid").innerHTML = list.length? list.map(productCard).join("")
+    : `<div class="card empty" style="grid-column:1/-1"><span class="ic">🛒</span><p><b>לא נמצאו מוצרים</b></p><p>נסה חיפוש אחר או הוסף מוצר חדש.</p></div>`;
+}
+$("#productFilters").addEventListener("click",e=>{
+  const b=e.target.closest("[data-filter]"); if(!b) return;
+  productFilter=b.dataset.filter;
+  document.querySelectorAll("#productFilters .fbtn[data-filter]").forEach(x=>x.classList.toggle("on",x===b));
+  renderProducts();
+});
+$("#searchInput").addEventListener("input",renderProducts);
+$("#sortSelect").addEventListener("change",renderProducts);
+document.addEventListener("click",e=>{
+  const fav=e.target.closest("[data-fav]");
+  if(fav){
+    const p=state.products.find(x=>x.id===fav.dataset.fav);
+    if(p){ p.fav=!p.fav; save(); renderAll(); toast(p.fav?"⭐ נוסף למועדפים":"הוסר מהמועדפים"); }
+    return;
+  }
+  const open=e.target.closest("[data-open]");
+  if(open) openProduct(open.dataset.open);
+});
+
+/* ================= product detail + chart ================= */
+function chartSVG(p){
+  const h=p.history;
+  if(h.length<2) return `<p style="margin:0;color:var(--ink2);font-size:14px">יש רק נקודת מחיר אחת (${fmt(h[0].p)} ב־${fmtDate(h[0].d)}). הגרף ייבנה מעדכוני מחיר אמיתיים שתזין.</p>`;
+  const W=520,H=170,PAD=34;
+  const prices=h.map(x=>x.p), min=Math.min(...prices), max=Math.max(...prices);
+  const span=(max-min)||Math.max(1,max*0.05);
+  const lo=min-span*0.25, hi=max+span*0.25;
+  const x=i=>PAD+(W-PAD*2)*(h.length===1?0.5:i/(h.length-1));
+  const y=v=>H-26-(H-52)*((v-lo)/(hi-lo));
+  const pts=h.map((pt,i)=>x(i).toFixed(1)+","+y(pt.p).toFixed(1)).join(" ");
+  const dots=h.map((pt,i)=>`<circle cx="${x(i)}" cy="${y(pt.p)}" r="4.5" fill="#111" stroke="#ffd60a" stroke-width="2.5"><title>${fmt(pt.p)} · ${fmtDate(pt.d)}</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="גרף היסטוריית מחירים">
+    <line x1="${PAD}" y1="${y(p.target)}" x2="${W-PAD}" y2="${y(p.target)}" stroke="#e6c200" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <text x="${W-PAD}" y="${y(p.target)-6}" font-size="12" fill="#8a6d00" text-anchor="end" font-weight="700">יעד ${fmt(p.target)}</text>
+    <polyline points="${pts}" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    <text x="${PAD}" y="16" font-size="12" fill="#8a8a82">גבוה ${fmt(max)}</text>
+    <text x="${PAD}" y="${H-6}" font-size="12" fill="#8a8a82">נמוך ${fmt(min)}</text>
+  </svg>`;
+}
+function openModal(html){ $("#modalBox").innerHTML=html; $("#modalBg").classList.add("open"); }
+function closeModal(){ $("#modalBg").classList.remove("open"); }
+$("#modalBg").addEventListener("click",e=>{ if(e.target.id==="modalBg") closeModal(); });
+
+function openProduct(id){
+  const p=state.products.find(x=>x.id===id); if(!p) return;
+  const prog=pct(p.saved,p.price);
+  openModal(`
+    <button class="mclose" onclick="closeModal()">✕</button>
+    <div class="ptop">
+      <div class="tile">${p.img?`<img src="${esc(p.img)}" alt="" onerror="this.remove()">`:esc(p.icon||"📦")}</div>
+      <div><h2 style="margin:0;font-size:19px">${esc(p.name)}</h2>
+      <div class="meta" style="color:var(--muted);font-size:13px">שלב ${p.stage} · ${STAGE_NAMES[p.stage]} · נבדק לאחרונה ${fmtDate(p.lastChecked)}</div></div>
+    </div>
+    <div class="prices" style="margin-top:16px">
+      <span class="price">${fmt(p.price)}</span>
+      ${p.prevPrice!==p.price?`<span class="prev">${fmt(p.prevPrice)}</span>`:""}
+      ${priceChange(p)}
+    </div>
+    <div class="prow" style="margin-top:8px"><span>מחיר יעד <b>${fmt(p.target)}</b></span><span>נחסך <b>${fmt(p.saved)}</b> (${prog}%)</span><span>חסר <b>${fmt(Math.max(0,round2(p.price-p.saved)))}</b></span></div>
+    <div class="pbar light" style="margin-top:8px"><i style="width:${prog}%"></i></div>
+
+    <div class="chart-wrap"><h4>📈 היסטוריית מחירים</h4>${chartSVG(p)}
+      <div class="hist" style="margin-top:10px">${p.history.slice().reverse().map(h=>`<div class="hrow"><span>${fmtDate(h.d)}</span><b>${fmt(h.p)}</b></div>`).join("")}</div>
+    </div>
+
+    <div class="note">בגרסת GitHub Pages המחיר מתעדכן ידנית — אין בדיקה אוטומטית מול החנות. בדיקת המחירים היומית האוטומטית רצה בגרסת האפליקציה ב־Muse. בדוק את המחיר בחנות והזן אותו כאן.</div>
+
+    <div class="field" style="margin-top:16px"><label>עדכון מחיר ידני (₪)</label>
+      <input id="newPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="המחיר החדש בחנות"></div>
+    <button class="btn yellow block" onclick="updatePrice('${p.id}')">עדכן מחיר</button>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      ${p.link?`<a class="btn ghost" style="flex:1" href="${esc(p.link)}" target="_blank" rel="noopener">פתח בחנות ↗</a>`:""}
+      <button class="btn ghost" style="flex:1" onclick="productForm('${p.id}')">✏️ עריכה</button>
+      <button class="btn danger" style="flex:1" onclick="deleteProduct('${p.id}')">🗑️ מחיקה</button>
+    </div>`);
+}
+function updatePrice(id){
+  const p=state.products.find(x=>x.id===id); if(!p) return;
+  const val=parseFloat($("#newPrice").value);
+  if(!(val>=0) || isNaN(val)){ toast("הזן מחיר תקין"); return; }
+  const old=p.price;
+  if(val===old){ p.lastChecked=todayISO(); save(); renderAll(); openProduct(id); toast("המחיר לא השתנה, תאריך הבדיקה עודכן"); return; }
+  p.prevPrice=old; p.price=round2(val); p.lastChecked=todayISO();
+  p.history.push({d:todayISO(),p:p.price});
+  if(val<old) addAlert("drop",`📉 ${p.name} ירד מ־${fmt(old)} ל־${fmt(val)} — חסכת ${fmt(round2(old-val))}`,id);
+  else addAlert("rise",`📈 ${p.name} עלה מ־${fmt(old)} ל־${fmt(val)}`,id);
+  if(val<=p.target && old>p.target) addAlert("target",`🎯 ${p.name} הגיע למחיר היעד שלך (${fmt(p.target)})!`,id);
+  save(); renderAll(); openProduct(id);
+  toast(val<old?`📉 המחיר ירד! חסכת <b>${fmt(round2(old-val))}</b>`:`📈 המחיר עלה ל־<b>${fmt(val)}</b>`);
+}
+function deleteProduct(id){
+  const p=state.products.find(x=>x.id===id); if(!p) return;
+  if(!confirm(`למחוק את "${p.name}"?`)) return;
+  state.products=state.products.filter(x=>x.id!==id);
+  save(); closeModal(); renderAll(); toast("המוצר נמחק");
+}
+
+/* ================= add / edit product ================= */
+function productForm(id){
+  const p=id?state.products.find(x=>x.id===id):null;
+  const v=(k,d)=>p?esc(p[k]):(d||"");
+  openModal(`
+    <button class="mclose" onclick="closeModal()">✕</button>
+    <h2>${p?"✏️ עריכת מוצר":"➕ מוצר חדש"}</h2>
+    <div class="field"><label>שם המוצר *</label><input id="f_name" value="${v("name")}" placeholder="למשל: מסך גיימינג 27 אינץ׳"></div>
+    <div class="frow">
+      <div class="field"><label>מחיר נוכחי (₪) *</label><input id="f_price" type="number" min="0" step="0.01" inputmode="decimal" value="${v("price")}"></div>
+      <div class="field"><label>מחיר קודם (₪)</label><input id="f_prev" type="number" min="0" step="0.01" inputmode="decimal" value="${v("prevPrice")}"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>מחיר יעד (₪)</label><input id="f_target" type="number" min="0" step="0.01" inputmode="decimal" value="${v("target")}"></div>
+      <div class="field"><label>נחסך עבורו (₪)</label><input id="f_saved" type="number" min="0" step="0.01" inputmode="decimal" value="${v("saved","0")}"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>שלב</label><select id="f_stage">
+        <option value="1" ${p&&p.stage===1?"selected":""}>שלב 1 · מחשב</option>
+        <option value="2" ${p&&p.stage===2?"selected":""}>שלב 2 · סטאפ</option></select></div>
+      <div class="field"><label>אייקון</label><input id="f_icon" value="${v("icon","📦")}" maxlength="4"></div>
+    </div>
+    <div class="field"><label>קישור לחנות</label><input id="f_link" type="url" dir="ltr" style="text-align:left" value="${v("link")}" placeholder="https://…"></div>
+    <div class="field"><label>קישור לתמונה (אופציונלי)</label><input id="f_img" type="url" dir="ltr" style="text-align:left" value="${v("img")}" placeholder="https://…"></div>
+    <button class="btn yellow block" onclick="saveProduct('${id||""}')">${p?"שמור שינויים":"הוסף מוצר"}</button>`);
+}
+function saveProduct(id){
+  const name=$("#f_name").value.trim();
+  const price=parseFloat($("#f_price").value);
+  if(!name || isNaN(price) || price<0){ toast("צריך שם ומחיר תקין"); return; }
+  const prev=parseFloat($("#f_prev").value);
+  const target=parseFloat($("#f_target").value);
+  const saved=parseFloat($("#f_saved").value);
+  const data={
+    name, price:round2(price),
+    prevPrice:isNaN(prev)?round2(price):round2(prev),
+    target:isNaN(target)?round2(price):round2(target),
+    saved:isNaN(saved)?0:round2(saved),
+    stage:Number($("#f_stage").value),
+    icon:$("#f_icon").value.trim()||"📦",
+    link:$("#f_link").value.trim(), img:$("#f_img").value.trim()
+  };
+  if(id){
+    const p=state.products.find(x=>x.id===id);
+    if(p.price!==data.price){ data.prevPrice=p.price; p.history.push({d:todayISO(),p:data.price}); p.lastChecked=todayISO(); }
+    Object.assign(p,data);
+    toast("המוצר עודכן ✅");
+  }else{
+    state.products.push(Object.assign({id:uid(),fav:false,lastChecked:todayISO(),history:[{d:todayISO(),p:data.price}]},data));
+    toast("המוצר נוסף 🎉");
+  }
+  save(); closeModal(); renderAll();
+}
+$("#addProductBtn").addEventListener("click",()=>productForm(null));
+
+/* ================= alerts ================= */
+const ALERT_ICON={drop:"📉",rise:"📈",target:"🎯",info:"ℹ️"};
+function renderAlerts(){
+  const unread=state.alerts.filter(a=>!a.read).length;
+  $("#screen-alerts").innerHTML=`
+    <div class="section-title" style="margin-top:4px"><h2>🔔 כל ההתראות</h2>
+      ${state.alerts.length?`<button class="btn sm ghost" onclick="clearAlerts()">נקה הכל</button>`:""}</div>
+    <div class="note" style="margin-bottom:16px">התראות נוצרות כשמחיר שעדכנת יורד, עולה או מגיע למחיר היעד. בגרסה הזו העדכון ידני; הבדיקה היומית האוטומטית רצה בגרסת האפליקציה ב־Muse.</div>
+    ${state.alerts.length?`<div class="alist">${state.alerts.map(a=>`
+      <div class="alert ${a.read?"":"unread"}"><div class="ic ${a.type}">${ALERT_ICON[a.type]||"🔔"}</div>
+        <div><p>${esc(a.text)}</p><time>${fmtDate(a.date)}</time></div>
+        ${a.productId?`<button class="btn sm ghost" style="margin-inline-start:auto" onclick="openProduct('${a.productId}')">למוצר</button>`:""}
+      </div>`).join("")}</div>`
+    :`<div class="card empty"><span class="ic">🔕</span><p><b>אין התראות עדיין</b></p><p>כשתעדכן מחיר של מוצר והוא ישתנה — תופיע כאן התראה.</p></div>`}`;
+}
+function clearAlerts(){ if(confirm("לנקות את כל ההתראות?")){ state.alerts=[]; save(); renderAll(); } }
+
+/* ================= savings ================= */
+function renderSavings(){
+  const st=state.settings.activeStage;
+  const eta1=etaDate(stageRemaining(1));
+  const eta2=etaDate(stageRemaining(2),eta1);
+  $("#screen-savings").innerHTML=`
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>💰 מחשבון חיסכון</h2>
+      <p class="sub">מוסיף כסף לשלב הפעיל: <b>${STAGE_NAMES[st]}</b></p>
+      <div class="quick">
+        <button class="main" onclick="addMoney(${state.settings.wage})">+${fmt(state.settings.wage)}</button>
+        <button onclick="addMoney(50)">+₪50</button>
+        <button onclick="addMoney(100)">+₪100</button>
+      </div>
+      <div class="field"><label>סכום אחר (₪)</label><input id="customAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="למשל 95"></div>
+      <div class="field"><label>הערה (אופציונלי)</label><input id="customNote" placeholder="רווח יומי"></div>
+      <button class="btn yellow block" onclick="addCustomMoney()">הוסף לחיסכון</button>
+      <p class="sub" style="margin-top:14px">קצב חיסכון: <b>${fmt(state.settings.wage)}</b> ליום עבודה × <b>${state.settings.daysPerWeek}</b> ימים בשבוע = <b>${fmt(state.settings.wage*state.settings.daysPerWeek)}</b> בשבוע</p>
+    </div>
+    <div class="grid">
+      ${stageCard(1)}${stageCard(2)}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>🗓️ צפי הגעה ליעדים</h2>
+    <p class="sub">לפי שבוע טיפוסי של ${state.settings.daysPerWeek} ימי עבודה ב־${fmt(state.settings.wage)} ליום. השלבים נפרדים — הסטאפ מתחיל רק אחרי המחשב.</p>
+    <div class="prow"><span>🖥️ מחשב גיימינג (נשאר ${fmt(stageRemaining(1))})</span><b>${fmtEta(eta1)}</b></div>
+    <div class="prow" style="margin-top:8px"><span>🎧 סטאפ גיימינג (נשאר ${fmt(stageRemaining(2))})</span><b>${fmtEta(eta2)}</b></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>🧾 היסטוריית חיסכון</h2>
+    <div class="ledger">
+      ${state.ledger.slice().reverse().map(l=>`
+        <div class="lrow">
+          <span class="amt ${l.amount>=0?"plus":"minus"}">${l.amount>=0?"+":""}${fmt(l.amount)}</span>
+          <span class="note">${esc(l.note||"")} · שלב ${l.stage}</span>
+          <time>${fmtDate(l.date)}</time>
+          <button class="ldel" onclick="deleteLedger('${l.id}')" aria-label="מחק">🗑️</button>
+        </div>`).join("") || '<p class="sub">אין תנועות עדיין</p>'}
+    </div>
+  </div>`;
+}
+function addMoney(amount,note){
+  amount=round2(amount);
+  if(!(amount>0)){ toast("הזן סכום תקין"); return; }
+  const st=state.settings.activeStage;
+  state.stageSaved[st]=round2(state.stageSaved[st]+amount);
+  allocate(state,st,amount);
+  state.ledger.push({id:uid(),date:todayISO(),amount,note:note||"רווח יומי",stage:st});
+  save(); renderAll();
+  toast(`💰 נוספו <b>${fmt(amount)}</b> · סך הכל ${fmt(state.stageSaved[st])} (${pct(state.stageSaved[st],stageTotal(st))}%)`);
+}
+function addCustomMoney(){
+  const amount=parseFloat($("#customAmount").value);
+  addMoney(amount,$("#customNote").value.trim()||"הפקדה");
+}
+function deleteLedger(id){
+  const l=state.ledger.find(x=>x.id===id); if(!l) return;
+  if(!confirm("למחוק את התנועה הזו?")) return;
+  state.stageSaved[l.stage]=round2(state.stageSaved[l.stage]-l.amount);
+  if(l.amount>0) deallocate(state,l.stage,l.amount); else allocate(state,l.stage,-l.amount);
+  state.ledger=state.ledger.filter(x=>x.id!==id);
+  save(); renderAll(); toast("התנועה נמחקה");
+}
+
+/* ================= profile / settings ================= */
+function renderProfile(){
+  const s=state.settings;
+  const favs=state.products.filter(p=>p.fav);
+  $("#screen-profile").innerHTML=`
+  <div class="grid cols-2">
+    <div class="card">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="avatar">${esc((s.name||"B").charAt(0))}</div>
+        <div><h2 style="margin:0">${esc(s.name)}</h2><p class="sub" style="margin:2px 0 0">BigMinecraft · חוסך למחשב ולסטאפ</p></div>
+      </div>
+      <div class="prow" style="margin-top:18px"><span>נחסך למחשב</span><b>${fmt(state.stageSaved[1])} / ${fmt(stageTotal(1))}</b></div>
+      <div class="prow" style="margin-top:8px"><span>מוצרים במעקב</span><b>${state.products.length}</b></div>
+      <div class="prow" style="margin-top:8px"><span>מועדפים</span><b>${favs.length}</b></div>
+    </div>
+    <div class="card">
+      <h2>⚙️ הגדרות</h2><p class="sub">הנתונים נשמרים במכשיר הזה (localStorage)</p>
+      <div class="field"><label>שם</label><input id="s_name" value="${esc(s.name)}"></div>
+      <div class="frow">
+        <div class="field"><label>שכר ליום עבודה (₪)</label><input id="s_wage" type="number" min="0" step="1" value="${s.wage}"></div>
+        <div class="field"><label>ימי עבודה בשבוע</label><input id="s_days" type="number" min="1" max="7" step="1" value="${s.daysPerWeek}"></div>
+      </div>
+      <div class="field"><label>שלב פעיל</label><select id="s_stage">
+        <option value="1" ${s.activeStage===1?"selected":""}>שלב 1 · מחשב גיימינג</option>
+        <option value="2" ${s.activeStage===2?"selected":""}>שלב 2 · סטאפ גיימינג</option></select></div>
+      <button class="btn yellow block" onclick="saveSettings()">שמור הגדרות</button>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn ghost" style="flex:1" onclick="exportData()">⬇️ ייצוא נתונים</button>
+        <button class="btn danger" style="flex:1" onclick="resetData()">איפוס לאפליקציה</button>
+      </div>
+    </div>
+  </div>
+  <div class="section-title"><h2>⭐ המועדפים שלי</h2></div>
+  ${favs.length?`<div class="products">${favs.map(productCard).join("")}</div>`
+    :`<div class="card empty"><span class="ic">⭐</span><p><b>אין מועדפים עדיין</b></p><p>לחץ על הכוכב בכרטיס מוצר כדי להוסיף אותו לכאן.</p></div>`}
+  <div class="note" style="margin-top:18px">ℹ️ גרסת GitHub Pages: המחירים מתעדכנים ידנית בלבד ולא נבדקים אוטומטית מול החנויות. בדיקת המחירים היומית האוטומטית רצה בגרסת האפליקציה ב־Muse. המחירים ההתחלתיים נבדקו ב־24–25 בדצמבר 2026.</div>`;
+}
+function saveSettings(){
+  state.settings.name=$("#s_name").value.trim()||"יהונתן";
+  state.settings.wage=Math.max(0,parseFloat($("#s_wage").value)||0);
+  state.settings.daysPerWeek=Math.min(7,Math.max(1,parseInt($("#s_days").value)||3));
+  state.settings.activeStage=Number($("#s_stage").value);
+  save(); renderAll(); toast("ההגדרות נשמרו ✅");
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="bigminecraft-price-tracker.json"; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function resetData(){
+  if(!confirm("לאפס את האפליקציה לנתונים ההתחלתיים? כל השינויים יימחקו.")) return;
+  localStorage.removeItem(LS_KEY);
+  state=seedState(); save(); renderAll(); showScreen("dashboard");
+  toast("האפליקציה אופסה");
+}
+
+/* ================= render all ================= */
+function renderAll(){
+  renderDashboard(); renderProducts(); renderAlerts(); renderSavings(); renderProfile();
+  const unread=state.alerts.filter(a=>!a.read).length;
+  const dot=$("#bellDot"), badge=$("#navBadge");
+  dot.hidden=unread===0; dot.textContent=unread;
+  badge.hidden=unread===0; badge.textContent=unread;
+}
+renderAll();
+</script>
+</body>
+</html>

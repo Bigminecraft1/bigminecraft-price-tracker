@@ -178,6 +178,11 @@ a{color:inherit}
 .quick button{padding:16px 6px;border-radius:16px;background:#f0f0ea;font-weight:900;font-size:17px;transition:all .15s}
 .quick button:active{transform:scale(.96)}
 .quick button.main{background:var(--yellow)}
+.advice{border:2px solid var(--yellow);background:linear-gradient(140deg,#fffdf0,#fff6cf)}
+.advice .verdict{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--yellow);font-weight:900;font-size:19px;padding:10px 18px;border-radius:99px;margin:6px 0 12px}
+.advice ul{margin:0;padding-inline-start:20px;color:var(--ink2);font-size:14.5px}
+.advice li{margin:5px 0}
+.advice .seasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -240,44 +245,50 @@ a{color:inherit}
 <script>
 "use strict";
 /* ================= data ================= */
-const LS_KEY = "bigminecraft-price-tracker-v1";
+const LS_KEY = "bigminecraft-price-tracker-v2"; // v2: synced 2026-12-31 prices, savings and buy-timing advice
 const STAGE_NAMES = {1:"מחשב גיימינג לבן", 2:"סטאפ גיימינג"};
 const STAGE_SUB = {1:"שלב 1 · פעיל עכשיו", 2:"שלב 2 · מתחיל רק אחרי המחשב"};
 
 function seedState(){
-  const p = (id,name,icon,price,link,stage,checked)=>({
+  const p = (id,name,icon,price,link,stage,checked,extra)=>Object.assign({
     id,name,icon,img:"",link,price,prevPrice:price,target:price,saved:0,stage,
-    fav:false,lastChecked:checked,history:[{d:checked,p:price}]
-  });
+    fav:false,lastChecked:checked,history:[{d:checked,p:price}],status:""
+  },extra||{});
   const products = [
-    p("p1","AMD Ryzen 7 9800X3D Box","🧠",1990,"https://ksp.co.il/web/item/342636",1,"2026-12-24"),
-    p("p2","GIGABYTE RTX 5070 EAGLE OC ICE SFF 12GB","🎮",4150,"https://ksp.co.il/web/item/378814",1,"2026-12-24"),
-    p("p3","Corsair Vengeance RGB 2x16GB DDR5 6000 CL38 לבן","💾",2380,"https://ksp.co.il/web/item/483233",1,"2026-12-24"),
-    p("p4","Kingston NV3 2TB NVMe","💽",1240,"https://ksp.co.il/web/item/325683",1,"2026-12-24"),
-    p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2026-12-24"),
-    p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2026-12-24"),
-    p("p7","MSI MAG A850GL PCIE5 850W לבן","⚡",510,"https://ksp.co.il/web/item/309689",1,"2026-12-24"),
-    p("p8","MSI MAG CORELIQUID A13 240 לבן","❄️",285,"https://ksp.co.il/web/item/380423",1,"2026-12-24"),
-    p("p9","הרכבה","🛠️",1,"",1,"2026-12-24"),
-    p("p10","SteelSeries Arctis Nova Pro אלחוטיות לבן","🎧",1349,"https://www.ivory.co.il/catalog.php?id=173566",2,"2026-12-25"),
-    p("p11","Logitech G502 X Plus לבן","🖱️",579,"https://ksp.co.il/web/item/228526",2,"2026-12-25"),
-    p("p12","MSI MAG 274QRFW X32 27 אינץ׳","🖥️",1149,"https://ksp.co.il/web/item/454044",2,"2026-12-25"),
-    p("p13","Asus PS102 XL פד עכבר פנינה","⬜",83,"https://ksp.co.il/web/item/488600",2,"2026-12-25"),
-    p("p14","Govee Strip Light S 10 מטר","💡",239,"https://ksp.co.il/web/item/361284",2,"2026-12-25"),
-    p("p15","Lamicall מעמד אוזניות לבן","🎧",74,"https://ksp.co.il/web/item/403456",2,"2026-12-25"),
-    p("p16","Dragon Space RGB כיסא גיימינג","🪑",899,"https://ksp.co.il/web/item/107542",2,"2026-12-25"),
-    p("p17","Gold Touch AR-220D-W זרוע מסכים כפולה לבנה","🦾",245,"https://ksp.co.il/web/item/176819",2,"2026-12-25")
+    p("p1","AMD Ryzen 7 9800X3D Box","🧠",1990,"https://ksp.co.il/web/item/342636",1,"2026-12-31",{history:[{d:"2026-12-26",p:1990},{d:"2026-12-29",p:1990},{d:"2026-12-30",p:1990},{d:"2026-12-31",p:1990}]}),
+    p("p2","GIGABYTE RTX 5070 EAGLE OC ICE SFF 12GB","🎮",4150,"https://ksp.co.il/web/item/378814",1,"2026-12-26",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
+    p("p3","Corsair Vengeance RGB 2x16GB DDR5 6000 CL38 לבן","💾",2380,"https://ksp.co.il/web/item/483233",1,"2026-12-24",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
+    p("p4","Kingston NV3 2TB NVMe","💽",1190,"https://ksp.co.il/web/item/325683",1,"2026-12-31",{prevPrice:1240,target:1240,history:[{d:"2026-12-24",p:1240},{d:"2026-12-29",p:1240},{d:"2026-12-30",p:1240},{d:"2026-12-31",p:1190}]}),
+    p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2026-12-31"),
+    p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2026-12-31"),
+    p("p7","MSI MAG A850GL PCIE5 850W לבן","⚡",510,"https://ksp.co.il/web/item/309689",1,"2026-12-31"),
+    p("p8","MSI MAG CORELIQUID A13 240 לבן","❄️",285,"https://ksp.co.il/web/item/380423",1,"2026-12-31"),
+    p("p9","הרכבה","🛠️",1,"",1,"2026-12-24",{status:"אין קישור לחנות — עדכון ידני בלבד"}),
+    p("p10","SteelSeries Arctis Nova Pro אלחוטיות לבן","🎧",1349,"https://www.ivory.co.il/catalog.php?id=173566",2,"2026-12-31"),
+    p("p11","Logitech G502 X Plus לבן","🖱️",579,"https://ksp.co.il/web/item/228526",2,"2026-12-31"),
+    p("p12","MSI MAG 274QRFW X32 27 אינץ׳","🖥️",1199,"https://ksp.co.il/web/item/454044",2,"2026-12-31",{prevPrice:1149,target:1149,history:[{d:"2026-12-25",p:1149},{d:"2026-12-29",p:1149},{d:"2026-12-30",p:1149},{d:"2026-12-31",p:1199}]}),
+    p("p13","Asus PS102 XL פד עכבר פנינה","⬜",83,"https://ksp.co.il/web/item/488600",2,"2026-12-31"),
+    p("p14","Govee Strip Light S 10 מטר","💡",239,"https://ksp.co.il/web/item/361284",2,"2026-12-25",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
+    p("p15","Lamicall מעמד אוזניות לבן","🎧",74,"https://ksp.co.il/web/item/403456",2,"2026-12-31"),
+    p("p16","Dragon Space RGB כיסא גיימינג","🪑",899,"https://ksp.co.il/web/item/107542",2,"2026-12-31"),
+    p("p17","Gold Touch AR-220D-W זרוע מסכים כפולה לבנה","🦾",245,"https://ksp.co.il/web/item/176819",2,"2026-12-31")
   ];
   const state = {
     settings:{name:"יהונתן",wage:80,daysPerWeek:3,activeStage:1},
-    stageSaved:{1:3183.21,2:0},
+    stageSaved:{1:3353.21,2:0},
     ledger:[
       {id:"l1",date:"2026-12-25",amount:3088.21,note:"יתרת פתיחה",stage:1},
-      {id:"l2",date:"2026-12-28",amount:95,note:"רווח יומי (חד־פעמי)",stage:1}
+      {id:"l2",date:"2026-12-28",amount:95,note:"רווח יומי (כולל טיפים)",stage:1},
+      {id:"l3",date:"2026-12-29",amount:80,note:"רווח יומי",stage:1},
+      {id:"l4",date:"2026-12-30",amount:90,note:"רווח יומי (כולל טיפים)",stage:1}
     ],
-    products, alerts:[]
+    products,
+    alerts:[
+      {id:"a2",date:"2026-12-31",type:"rise",text:"📈 MSI MAG 274QRFW X32 עלה מ־₪1,149 ל־₪1,199 (+₪50, +4.35%)",productId:"p12",read:false},
+      {id:"a1",date:"2026-12-31",type:"drop",text:"📉 Kingston NV3 2TB NVMe ירד מ־₪1,240 ל־₪1,190 — חסכת ₪50 (4.03%)",productId:"p4",read:false}
+    ]
   };
-  allocate(state,1,3183.21);
+  allocate(state,1,3353.21);
   return state;
 }
 /* spread saved money across a stage's products in order */
@@ -366,13 +377,40 @@ function greeting(){
 function dropsList(){
   const out=[];
   for(const p of state.products){
-    const h=p.history;
-    if(h.length>=2){
-      const last=h[h.length-1], before=h[h.length-2];
-      if(last.p<before.p) out.push({p,from:before.p,to:last.p,date:last.d,saved:round2(before.p-last.p)});
-    }
+    const c=lastChange(p);
+    if(c) out.push({p,from:c.from,to:c.to,date:c.date,saved:round2(c.from-c.to)});
   }
-  return out.sort((a,b)=>b.saved-a.saved);
+  return out.sort((a,b)=>b.date.localeCompare(a.date)||Math.abs(b.saved)-Math.abs(a.saved));
+}
+function buyAdvice(){
+  const saved=state.stageSaved[1], total=stageTotal(1), rem=stageRemaining(1);
+  const changes=dropsList().filter(d=>d.p.stage===1);
+  const net=round2(changes.reduce((a,d)=>a+(d.to-d.from),0));
+  const unavailable=state.products.filter(p=>p.stage===1&&p.status&&p.status.includes("לא זמין")).length;
+  let verdict,cls;
+  if(rem<=0){ verdict="✅ לקנות עכשיו"; }
+  else if(pct(saved,total)<60){ verdict="⏳ לחכות ולהמשיך לחסוך"; }
+  else { verdict="👀 לעקוב מקרוב"; }
+  const reasons=[];
+  reasons.push(`חסכת <b>${fmt(saved)}</b> מתוך <b>${fmt(total)}</b> (${pct(saved,total)}%) — נשארו <b>${fmt(rem)}</b>, צפי הגעה בקצב הנוכחי: <b>${fmtEta(etaDate(rem))}</b>.`);
+  if(net<0) reasons.push(`מגמת המחירים של חלקי המחשב יורדת: שינויים אחרונים הוזילו את המפרט ב־<b>${fmt(-net)}</b> נטו.`);
+  else if(net>0) reasons.push(`מגמת המחירים של חלקי המחשב עולה: שינויים אחרונים ייקרו את המפרט ב־<b>${fmt(net)}</b> נטו — עוד סיבה לא למהר.`);
+  else reasons.push(`מחירי חלקי המחשב יציבים בבדיקות האחרונות, בלי שינוי נטו.`);
+  if(unavailable) reasons.push(`<b>${unavailable} חלקים</b> לא זמינים כרגע ב־KSP ולא מוצג להם מחיר (כרטיס מסך וזיכרונות) — אי אפשר להזמין את המפרט המלא עכשיו בכל מקרה.`);
+  reasons.push(`הזמן החזק למבצעים על חומרה בישראל הוא בלאק פריידיי (נובמבר) וסוף שנה; גם פסח, Back to School באוגוסט וחגי תשרי מביאים הנחות. אם תגיע ליעד לפני חלון כזה — שווה לחכות אליו רק אם החיסכון הצפוי גדול.`);
+  return `<div class="card advice" style="margin-top:16px">
+    <h2>🛒 מתי עדיף לקנות מחשב?</h2>
+    <p class="sub">המלצה לפי החיסכון שלך, מגמת המחירים האמיתית מהבדיקות, וזמינות החלקים · עודכן 31.12.2026</p>
+    <span class="verdict">${verdict}</span>
+    <ul>${reasons.map(r=>`<li>${r}</li>`).join("")}</ul>
+    <div class="seasons">
+      <span class="chip yellow">🖤 בלאק פריידיי · נובמבר</span>
+      <span class="chip">🎆 סוף שנה · דצמבר</span>
+      <span class="chip">🌸 פסח</span>
+      <span class="chip">🎒 Back to School · אוגוסט</span>
+      <span class="chip">🍯 חגי תשרי</span>
+    </div>
+  </div>`;
 }
 function watchList(){
   return state.products.slice().sort((a,b)=>{
@@ -417,17 +455,19 @@ function renderDashboard(){
     <div class="card kpi"><p class="label">🛒 שווי כל המוצרים</p><p class="value">${fmt(allValue)}</p><p class="hint">מחשב ${fmt(total1)} + סטאפ ${fmt(stageTotal(2))} (שלבים נפרדים)</p></div>
   </div>
 
+  ${buyAdvice()}
+
   <div class="section-title"><h2>השלבים שלי</h2></div>
   <div class="grid cols-2">${stageCard(1)}${stageCard(2)}</div>
 
-  <div class="section-title"><h2>📉 ירידות מחיר אחרונות</h2><span class="chip">עדכון ידני בגרסה הזו</span></div>
+  <div class="section-title"><h2>📊 סיכום שינויי מחיר אחרונים</h2><span class="chip">נבדק 31.12.2026</span></div>
+  <div class="note" style="margin-bottom:12px">הבדיקה האחרונה (31.12.2026): <b>1 ירד</b> (SSD Kingston ‏−₪50), <b>1 עלה</b> (מסך MSI ‏+₪50), שאר המחירים שנבדקו ללא שינוי. כרטיס המסך, הזיכרונות ופס ה־Govee לא זמינים ב־KSP ולא מוצג להם מחיר — מוצג המחיר המאומת האחרון.</div>
   ${drops.length? `<div class="alist">${drops.slice(0,5).map(d=>`
-    <div class="alert"><div class="ic drop">📉</div>
-      <div><p><b>${esc(d.p.name)}</b> ירד מ־${fmt(d.from)} ל־<b>${fmt(d.to)}</b> — חסכת ${fmt(d.saved)}</p>
+    <div class="alert"><div class="ic ${d.saved>0?"drop":"rise"}">${d.saved>0?"📉":"📈"}</div>
+      <div><p><b>${esc(d.p.name)}</b> ${d.saved>0?"ירד":"עלה"} מ־${fmt(d.from)} ל־<b>${fmt(d.to)}</b> (${d.saved>0?"▼":"▲"} ${fmt(Math.abs(d.saved))}, ${Math.round(Math.abs(d.saved)/d.from*10000)/100}%)</p>
       <time>${fmtDate(d.date)}</time></div>
     </div>`).join("")}</div>`
-  : `<div class="card empty"><span class="ic">👀</span><p><b>עדיין לא נרשמו ירידות מחיר</b></p>
-     <p>המחירים שמופיעים הם המחירים האחרונים שנבדקו. כשתעדכן מחיר של מוצר והוא ירד — זה יופיע כאן.</p></div>`}
+  : `<div class="card empty"><span class="ic">👀</span><p><b>עדיין לא נרשמו שינויי מחיר</b></p></div>`}
 
   <div class="section-title"><h2>⭐ כדאי לשים לב</h2></div>
   <div class="products">${watch.map(productCard).join("")}</div>`;
@@ -435,9 +475,16 @@ function renderDashboard(){
 
 /* ================= products ================= */
 function priceChange(p){
-  if(p.prevPrice>p.price) return `<span class="drop">▼ ירד ב־${fmt(round2(p.prevPrice-p.price))}</span>`;
-  if(p.prevPrice<p.price) return `<span class="rise">▲ עלה ב־${fmt(round2(p.price-p.prevPrice))}</span>`;
+  const diff=round2(Math.abs(p.price-p.prevPrice));
+  const pc=p.prevPrice>0?Math.round(diff/p.prevPrice*10000)/100:0;
+  if(p.prevPrice>p.price) return `<span class="drop">▼ ירד ב־${fmt(diff)} (${pc}%)</span>`;
+  if(p.prevPrice<p.price) return `<span class="rise">▲ עלה ב־${fmt(diff)} (${pc}%)</span>`;
   return `<span class="chip">ללא שינוי</span>`;
+}
+function lastChange(p){
+  const h=p.history;
+  for(let i=h.length-1;i>0;i--){ if(h[i].p!==h[i-1].p) return {date:h[i].d,from:h[i-1].p,to:h[i].p}; }
+  return null;
 }
 function productCard(p){
   const prog=pct(p.saved,p.price);
@@ -448,7 +495,7 @@ function productCard(p){
       <div>
         <h3>${esc(p.name)}</h3>
         <div class="meta">שלב ${p.stage} · ${STAGE_NAMES[p.stage]}</div>
-        <div class="meta">נבדק לאחרונה: ${fmtDate(p.lastChecked)} · עדכון ידני</div>
+        <div class="meta">נבדק לאחרונה: ${fmtDate(p.lastChecked)}${p.status?" · ⚠️ "+esc(p.status):""}</div>
       </div>
       <button class="fav ${p.fav?"on":""}" data-fav="${p.id}" aria-label="מועדף">${p.fav?"★":"☆"}</button>
     </div>
@@ -462,6 +509,8 @@ function productCard(p){
       <div class="prow"><span>נחסך עבורו <b>${fmt(p.saved)}</b></span><span><b>${prog}%</b></span></div>
       <div class="pbar light" style="margin-top:7px"><i style="width:${prog}%"></i></div>
       <div class="prow" style="margin-top:7px"><span>מחיר יעד: <b>${fmt(p.target)}</b></span><span>חסר: <b>${fmt(Math.max(0,round2(p.price-p.saved)))}</b></span></div>
+      <div class="prow" style="margin-top:4px"><span>נמוך שנרשם: <b>${fmt(Math.min(...p.history.map(h=>h.p)))}</b></span><span>גבוה שנרשם: <b>${fmt(Math.max(...p.history.map(h=>h.p)))}</b></span></div>
+      ${(()=>{const c=lastChange(p);return c?`<div class="prow" style="margin-top:4px"><span>שינוי אחרון: <b>${fmtDate(c.date)}</b></span><span class="${c.to<c.from?"drop":"rise"}">${c.to<c.from?"▼":"▲"} ${fmt(c.from)} ← ${fmt(c.to)}</span></div>`:"";})()}
     </div>
     <div class="pactions">
       <button class="btn sm" data-open="${p.id}">פרטים וגרף</button>
@@ -760,7 +809,7 @@ function renderProfile(){
   <div class="section-title"><h2>⭐ המועדפים שלי</h2></div>
   ${favs.length?`<div class="products">${favs.map(productCard).join("")}</div>`
     :`<div class="card empty"><span class="ic">⭐</span><p><b>אין מועדפים עדיין</b></p><p>לחץ על הכוכב בכרטיס מוצר כדי להוסיף אותו לכאן.</p></div>`}
-  <div class="note" style="margin-top:18px">ℹ️ גרסת GitHub Pages: המחירים מתעדכנים ידנית בלבד ולא נבדקים אוטומטית מול החנויות. בדיקת המחירים היומית האוטומטית רצה בגרסת האפליקציה ב־Muse. המחירים ההתחלתיים נבדקו ב־24–25 בדצמבר 2026.</div>`;
+  <div class="note" style="margin-top:18px">ℹ️ גרסת GitHub Pages: המחירים מתעדכנים ידנית בלבד ולא נבדקים אוטומטית מול החנויות. בדיקת המחירים היומית האוטומטית רצה בגרסת האפליקציה ב־Muse. המחירים סונכרנו מבדיקת המחירים היומית ב־31 בדצמבר 2026.</div>`;
 }
 function saveSettings(){
   state.settings.name=$("#s_name").value.trim()||"יהונתן";

@@ -245,7 +245,7 @@ a{color:inherit}
 <script>
 "use strict";
 /* ================= data ================= */
-const LS_KEY = "bigminecraft-price-tracker-v3"; // v3: synced 2027-01-02 Tray CPU, self-build and prices
+const LS_KEY = "bigminecraft-price-tracker-v4"; // v4: synced 2027-01-02 Tray, AERO GPU, G.Skill RAM, self-build
 const STAGE_NAMES = {1:"מחשב גיימינג לבן", 2:"סטאפ גיימינג"};
 const STAGE_SUB = {1:"שלב 1 · פעיל עכשיו", 2:"שלב 2 · מתחיל רק אחרי המחשב"};
 
@@ -256,8 +256,8 @@ function seedState(){
   },extra||{});
   const products = [
     p("p1","AMD Ryzen 7 9800X3D Tray","🧠",1659,"https://ksp.co.il/mob/item/349165",1,"2027-01-02",{prevPrice:1990,target:1659,history:[{d:"2026-12-26",p:1990},{d:"2026-12-29",p:1990},{d:"2026-12-30",p:1990},{d:"2026-12-31",p:1990},{d:"2027-01-02",p:1659}]}),
-    p("p2","GIGABYTE RTX 5070 EAGLE OC ICE SFF 12GB","🎮",4150,"https://ksp.co.il/web/item/378814",1,"2026-12-26",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
-    p("p3","Corsair Vengeance RGB 2x16GB DDR5 6000 CL38 לבן","💾",2380,"https://ksp.co.il/web/item/483233",1,"2026-12-24",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
+    p("p2","GIGABYTE RTX 5070 AERO OC 12GB לבן","🎮",4530,"",1,"2027-01-02",{status:"נבחר בבונה KSP כי EAGLE OC ICE לא זמין"}),
+    p("p3","G.Skill Ripjaws M5 RGB 2x16GB DDR5 6000 CL38 לבן","💾",2260,"",1,"2027-01-02",{status:"שני סטיקים של 16GB ב-1,130 ₪ בבונה KSP"}),
     p("p4","Kingston NV3 2TB NVMe","💽",1190,"https://ksp.co.il/web/item/325683",1,"2027-01-02",{prevPrice:1240,target:1240,history:[{d:"2026-12-24",p:1240},{d:"2026-12-29",p:1240},{d:"2026-12-30",p:1240},{d:"2026-12-31",p:1190}]}),
     p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2027-01-02"),
     p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2027-01-02"),

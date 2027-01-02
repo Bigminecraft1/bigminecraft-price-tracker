@@ -1,0 +1,7 @@
+{
+  "appId": "com.bigminecraft.pricetracker",
+  "appName": "מעקב מחירים",
+  "webDir": "www",
+  "backgroundColor": "#111111",
+  "android": { "allowMixedContent": false }
+}

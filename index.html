@@ -245,7 +245,7 @@ a{color:inherit}
 <script>
 "use strict";
 /* ================= data ================= */
-const LS_KEY = "bigminecraft-price-tracker-v2"; // v2: synced 2026-12-31 prices, savings and buy-timing advice
+const LS_KEY = "bigminecraft-price-tracker-v3"; // v3: synced 2027-01-02 Tray CPU, self-build and prices
 const STAGE_NAMES = {1:"מחשב גיימינג לבן", 2:"סטאפ גיימינג"};
 const STAGE_SUB = {1:"שלב 1 · פעיל עכשיו", 2:"שלב 2 · מתחיל רק אחרי המחשב"};
 
@@ -255,23 +255,23 @@ function seedState(){
     fav:false,lastChecked:checked,history:[{d:checked,p:price}],status:""
   },extra||{});
   const products = [
-    p("p1","AMD Ryzen 7 9800X3D Box","🧠",1990,"https://ksp.co.il/web/item/342636",1,"2026-12-31",{history:[{d:"2026-12-26",p:1990},{d:"2026-12-29",p:1990},{d:"2026-12-30",p:1990},{d:"2026-12-31",p:1990}]}),
+    p("p1","AMD Ryzen 7 9800X3D Tray","🧠",1659,"https://ksp.co.il/mob/item/349165",1,"2027-01-02",{prevPrice:1990,target:1659,history:[{d:"2026-12-26",p:1990},{d:"2026-12-29",p:1990},{d:"2026-12-30",p:1990},{d:"2026-12-31",p:1990},{d:"2027-01-02",p:1659}]}),
     p("p2","GIGABYTE RTX 5070 EAGLE OC ICE SFF 12GB","🎮",4150,"https://ksp.co.il/web/item/378814",1,"2026-12-26",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
     p("p3","Corsair Vengeance RGB 2x16GB DDR5 6000 CL38 לבן","💾",2380,"https://ksp.co.il/web/item/483233",1,"2026-12-24",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
-    p("p4","Kingston NV3 2TB NVMe","💽",1190,"https://ksp.co.il/web/item/325683",1,"2026-12-31",{prevPrice:1240,target:1240,history:[{d:"2026-12-24",p:1240},{d:"2026-12-29",p:1240},{d:"2026-12-30",p:1240},{d:"2026-12-31",p:1190}]}),
-    p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2026-12-31"),
-    p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2026-12-31"),
-    p("p7","MSI MAG A850GL PCIE5 850W לבן","⚡",510,"https://ksp.co.il/web/item/309689",1,"2026-12-31"),
-    p("p8","MSI MAG CORELIQUID A13 240 לבן","❄️",285,"https://ksp.co.il/web/item/380423",1,"2026-12-31"),
-    p("p9","הרכבה","🛠️",1,"",1,"2026-12-24",{status:"אין קישור לחנות — עדכון ידני בלבד"}),
-    p("p10","SteelSeries Arctis Nova Pro אלחוטיות לבן","🎧",1349,"https://www.ivory.co.il/catalog.php?id=173566",2,"2026-12-31"),
-    p("p11","Logitech G502 X Plus לבן","🖱️",579,"https://ksp.co.il/web/item/228526",2,"2026-12-31"),
-    p("p12","MSI MAG 274QRFW X32 27 אינץ׳","🖥️",1199,"https://ksp.co.il/web/item/454044",2,"2026-12-31",{prevPrice:1149,target:1149,history:[{d:"2026-12-25",p:1149},{d:"2026-12-29",p:1149},{d:"2026-12-30",p:1149},{d:"2026-12-31",p:1199}]}),
-    p("p13","Asus PS102 XL פד עכבר פנינה","⬜",83,"https://ksp.co.il/web/item/488600",2,"2026-12-31"),
+    p("p4","Kingston NV3 2TB NVMe","💽",1190,"https://ksp.co.il/web/item/325683",1,"2027-01-02",{prevPrice:1240,target:1240,history:[{d:"2026-12-24",p:1240},{d:"2026-12-29",p:1240},{d:"2026-12-30",p:1240},{d:"2026-12-31",p:1190}]}),
+    p("p5","Asus TUF Gaming GT502 Horizon ARGB לבן","🖥️",890,"https://ksp.co.il/web/item/396945",1,"2027-01-02"),
+    p("p6","Sapphire PURE B850A WIFI 7","🔌",829,"https://ksp.co.il/web/item/421032",1,"2027-01-02"),
+    p("p7","MSI MAG A850GL PCIE5 850W לבן","⚡",510,"https://ksp.co.il/web/item/309689",1,"2027-01-02"),
+    p("p8","MSI MAG CORELIQUID A13 240 לבן","❄️",285,"https://ksp.co.il/web/item/380423",1,"2027-01-02"),
+    p("p9","הרכבה עצמית בבית","🛠️",0,"",1,"2027-01-02",{prevPrice:1,target:0,status:"יהונתן בונה את המחשב בעצמו — בלי הרכבת KSP"}),
+    p("p10","SteelSeries Arctis Nova Pro אלחוטיות לבן","🎧",1349,"https://www.ivory.co.il/catalog.php?id=173566",2,"2027-01-02"),
+    p("p11","Logitech G502 X Plus לבן","🖱️",579,"https://ksp.co.il/web/item/228526",2,"2027-01-02"),
+    p("p12","MSI MAG 274QRFW X32 27 אינץ׳","🖥️",1149,"https://ksp.co.il/web/item/454044",2,"2027-01-02",{prevPrice:1199,target:1149,history:[{d:"2026-12-25",p:1149},{d:"2026-12-29",p:1149},{d:"2026-12-30",p:1149},{d:"2026-12-31",p:1199},{d:"2027-01-02",p:1149}]}),
+    p("p13","Asus PS102 XL פד עכבר פנינה","⬜",83,"https://ksp.co.il/web/item/488600",2,"2027-01-02"),
     p("p14","Govee Strip Light S 10 מטר","💡",239,"https://ksp.co.il/web/item/361284",2,"2026-12-25",{status:"לא זמין כרגע ב-KSP, לא מוצג מחיר — מוצג המחיר המאומת האחרון"}),
-    p("p15","Lamicall מעמד אוזניות לבן","🎧",74,"https://ksp.co.il/web/item/403456",2,"2026-12-31"),
-    p("p16","Dragon Space RGB כיסא גיימינג","🪑",899,"https://ksp.co.il/web/item/107542",2,"2026-12-31"),
-    p("p17","Gold Touch AR-220D-W זרוע מסכים כפולה לבנה","🦾",245,"https://ksp.co.il/web/item/176819",2,"2026-12-31")
+    p("p15","Lamicall מעמד אוזניות לבן","🎧",74,"https://ksp.co.il/web/item/403456",2,"2027-01-02"),
+    p("p16","Dragon Space RGB כיסא גיימינג","🪑",899,"https://ksp.co.il/web/item/107542",2,"2027-01-02"),
+    p("p17","Gold Touch AR-220D-W זרוע מסכים כפולה לבנה","🦾",245,"https://ksp.co.il/web/item/176819",2,"2027-01-02")
   ];
   const state = {
     settings:{name:"יהונתן",wage:80,daysPerWeek:3,activeStage:1},
@@ -284,7 +284,8 @@ function seedState(){
     ],
     products,
     alerts:[
-      {id:"a2",date:"2026-12-31",type:"rise",text:"📈 MSI MAG 274QRFW X32 עלה מ־₪1,149 ל־₪1,199 (+₪50, +4.35%)",productId:"p12",read:false},
+      {id:"a4",date:"2027-01-02",type:"drop",text:"📉 AMD Ryzen 7 9800X3D Tray ב־₪1,659 במקום Box ב־₪1,990 — חסכת ₪331",productId:"p1",read:false},
+      {id:"a3",date:"2027-01-02",type:"drop",text:"📉 MSI MAG 274QRFW X32 חזר מ־₪1,199 ל־₪1,149 — חסכת ₪50",productId:"p12",read:false},
       {id:"a1",date:"2026-12-31",type:"drop",text:"📉 Kingston NV3 2TB NVMe ירד מ־₪1,240 ל־₪1,190 — חסכת ₪50 (4.03%)",productId:"p4",read:false}
     ]
   };
@@ -400,7 +401,7 @@ function buyAdvice(){
   reasons.push(`הזמן החזק למבצעים על חומרה בישראל הוא בלאק פריידיי (נובמבר) וסוף שנה; גם פסח, Back to School באוגוסט וחגי תשרי מביאים הנחות. אם תגיע ליעד לפני חלון כזה — שווה לחכות אליו רק אם החיסכון הצפוי גדול.`);
   return `<div class="card advice" style="margin-top:16px">
     <h2>🛒 מתי עדיף לקנות מחשב?</h2>
-    <p class="sub">המלצה לפי החיסכון שלך, מגמת המחירים האמיתית מהבדיקות, וזמינות החלקים · עודכן 31.12.2026</p>
+    <p class="sub">המלצה לפי החיסכון שלך, מגמת המחירים האמיתית מהבדיקות, וזמינות החלקים · עודכן 02.01.2027</p>
     <span class="verdict">${verdict}</span>
     <ul>${reasons.map(r=>`<li>${r}</li>`).join("")}</ul>
     <div class="seasons">
